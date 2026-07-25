@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>词境 · 背单词</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">詞</span>
+        <div>
+          <h1>词境</h1>
+          <p>Keyboard-first vocabulary</p>
+        </div>
+      </div>
+      <nav class="view-tabs" aria-label="主导航">
+        <button class="view-tab active" type="button" data-view="words">背单词</button>
+        <button class="view-tab" type="button" data-view="articles">文章</button>
+      </nav>
+      <div class="top-actions">
+        <span id="ollamaBadge" class="badge">Ollama · …</span>
+        <button id="btnPanel" class="ghost-btn" type="button">词库 / 富化</button>
+      </div>
+    </header>
+
+    <main id="viewWords" class="stage">
+      <section class="toolbar">
+        <div class="filters" role="tablist">
+          <button class="chip active" data-filter="all" type="button">全部</button>
+          <button class="chip" data-filter="unmastered" type="button">未掌握</button>
+          <button class="chip" data-filter="mastered" type="button">已掌握</button>
+        </div>
+        <label class="search">
+          <input id="searchInput" type="search" placeholder="搜索单词 / 释义…" autocomplete="off" />
+        </label>
+        <div id="statsLine" class="stats">—</div>
+      </section>
+
+      <section class="card-zone">
+        <button id="btnPrev" class="nav-btn" type="button" aria-label="上一个">‹</button>
+        <article id="flashcard" class="flashcard" tabindex="0">
+          <div class="card-face">
+            <div class="meta-row">
+              <span id="progressText">0 / 0</span>
+              <span id="enrichedTag" class="tag hidden">已富化</span>
+            </div>
+            <h2 id="wordText" class="word">选择词库开始</h2>
+            <p id="phoneticText" class="phonetic"></p>
+            <div id="detailPane" class="detail hidden">
+              <p id="posText" class="pos"></p>
+              <p id="definitionText" class="definition"></p>
+              <p id="translationText" class="translation"></p>
+              <div id="examplesBlock" class="block"></div>
+              <div class="pair">
+                <div id="synonymsBlock" class="block"></div>
+                <div id="antonymsBlock" class="block"></div>
+              </div>
+              <div id="rootBlock" class="block"></div>
+            </div>
+            <p id="hintText" class="hint">空格显示详情 · ← → 切换</p>
+          </div>
+        </article>
+        <button id="btnNext" class="nav-btn" type="button" aria-label="下一个">›</button>
+      </section>
+
+      <section class="action-row">
+        <button id="btnReveal" class="primary-btn" type="button">显示详情</button>
+        <button id="btnEnrichOne" class="ghost-btn" type="button">获取详情</button>
+        <button id="btnMaster" class="accent-btn" type="button">标记已掌握</button>
+      </section>
+    </main>
+
+    <main id="viewArticles" class="stage articles-stage hidden">
+      <section class="articles-layout">
+        <aside class="articles-side">
+          <div class="side-head">
+            <h2>文章</h2>
+            <button id="btnNewArticle" class="primary-btn" type="button">新建</button>
+          </div>
+          <div id="articleList" class="book-list article-list"></div>
+        </aside>
+
+        <section class="articles-main">
+          <form id="articleForm" class="article-form hidden">
+            <h2 id="articleFormTitle">新建文章</h2>
+            <label>标题
+              <input id="articleTitle" type="text" required maxlength="200" placeholder="文章标题" />
+            </label>
+            <label>来源链接（可选）
+              <input id="articleSource" type="url" placeholder="https://…" />
+            </label>
+            <label>正文
+              <textarea id="articleContent" rows="12" required placeholder="粘贴或输入英文文章…"></textarea>
+            </label>
+            <div class="enrich-actions">
+              <button class="primary-btn" type="submit">保存并自动关联单词</button>
+              <button id="btnCancelArticle" class="ghost-btn" type="button">取消</button>
+            </div>
+          </form>
+
+          <div id="articleReader" class="article-reader hidden">
+            <header class="reader-head">
+              <div>
+                <h2 id="readerTitle"></h2>
+                <a id="readerSource" class="reader-source" href="#" target="_blank" rel="noopener" hidden></a>
+              </div>
+              <div class="enrich-actions">
+                <button id="btnParseStart" class="primary-btn" type="button">逐句解析</button>
+                <button id="btnParseStop" class="danger-btn" type="button">停止解析</button>
+                <button id="btnEditArticle" class="ghost-btn" type="button">编辑</button>
+                <button id="btnRelinkArticle" class="ghost-btn" type="button">重新关联</button>
+                <button id="btnDeleteArticle" class="danger-btn" type="button">删除</button>
+              </div>
+            </header>
+            <p class="muted reader-tip">选中单词或短语后点「解释」；也可对标题+正文逐句解析（语法 / 重点词 / 举一反三）。</p>
+            <pre id="parseStatus" class="status-box parse-status">未开始逐句解析</pre>
+            <div class="reader-grid">
+              <div id="readerContent" class="reader-content" tabindex="0"></div>
+              <aside class="term-panel">
+                <h3>关联词条 <span id="termCount">0</span></h3>
+                <div id="termList" class="term-list"></div>
+                <div id="termDetail" class="term-detail hidden"></div>
+              </aside>
+            </div>
+            <section class="sentence-panel">
+              <h3>逐句解析</h3>
+              <div id="sentenceList" class="sentence-list"></div>
+            </section>
+          </div>
+
+          <div id="articleEmpty" class="article-empty">
+            <h2>从文章中学词</h2>
+            <p class="muted">添加文章后可选中单词/短语，用 Ollama 解释并写入共享词库；词库中已有的词会自动关联高亮。</p>
+            <button id="btnEmptyNew" class="primary-btn" type="button">添加第一篇文章</button>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <aside id="panel" class="panel" hidden>
+    <div class="panel-inner">
+      <header class="panel-head">
+        <h2>词库与富化</h2>
+        <button id="btnClosePanel" class="ghost-btn" type="button">关闭</button>
+      </header>
+
+      <div class="panel-grid">
+        <section>
+          <h3>本地词库</h3>
+          <div id="localBooks" class="book-list"></div>
+        </section>
+        <section>
+          <h3>从 GitHub 导入</h3>
+          <p class="muted">来源：busiyiworld/maimemo-export/exported</p>
+          <input id="remoteSearch" type="search" placeholder="搜索远程词库…" />
+          <div id="remoteBooks" class="book-list"></div>
+        </section>
+        <section class="enrich-box">
+          <h3>Ollama 一键循环富化</h3>
+          <p class="muted">依次获取音标、词性、解释、例句、反义词、近义词、词根，写入本地库。可随时终止。</p>
+          <div class="enrich-actions">
+            <button id="btnEnrichStart" class="primary-btn" type="button">开始循环</button>
+            <button id="btnEnrichStop" class="danger-btn" type="button">终止</button>
+          </div>
+          <pre id="enrichStatus" class="status-box">未开始</pre>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <div id="selToolbar" class="sel-toolbar hidden">
+    <button id="btnExplainSel" class="primary-btn" type="button">解释选中</button>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/articles.js"></script>
+</body>
+</html>

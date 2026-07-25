@@ -1,0 +1,7 @@
+data/
+*.db
+*.db-*
+.DS_Store
+/bin/
+/tmp/
+lang_learn
